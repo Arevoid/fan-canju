@@ -169,7 +169,14 @@ async function batch(files,depth=1,paused=false){
        }
        for(const [i,e] of entries.entries()){
         status.textContent='正在解压 '+(i+1)+' / '+entries.length
-        const blob=await unlock(password=>e.getData(new zip.BlobWriter(),{...(password&&extraByte?{rawPassword:new Uint8Array([...new TextEncoder().encode(password),extraByte])}:{password}),checkSignature:true,useWebWorkers:false,onprogress:(n,total)=>bar.value=(i+n/(total||1))/entries.length}),status)
+        const blob=await unlock(async password=>{
+         const opts={checkSignature:true,useWebWorkers:false,onprogress:(n,total)=>bar.value=(i+n/(total||1))/entries.length}
+         if(password&&extraByte){
+          try{return await e.getData(new zip.BlobWriter(),{rawPassword:new Uint8Array([...new TextEncoder().encode(password),extraByte]),...opts})}
+          catch(err){if(!/password|encrypted/i.test(err.message))throw err}
+         }
+         return e.getData(new zip.BlobWriter(),{password,...opts})
+        },status)
         children.push(new File([blob],e.filename))
        }
       }finally{await reader.close()}
