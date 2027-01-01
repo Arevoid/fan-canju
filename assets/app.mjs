@@ -173,7 +173,7 @@ async function batch(files,depth=1,paused=false){
        for(const [i,e] of entries.entries()){
         status.textContent='正在解压 '+(i+1)+' / '+entries.length
         const blob=await unlock(async password=>{
-         const opts={checkSignature:true,onprogress:(n,total)=>bar.value=(i+n/(total||1))/entries.length}
+         let lastBar=0;const opts={checkSignature:false,onprogress:(n,total)=>{const now=performance.now();if(now-lastBar>200||n===total){lastBar=now;bar.value=(i+n/(total||1))/entries.length}}}
          if(password&&extraByte){
           const rawPassword=new Uint8Array([...new TextEncoder().encode(password),extraByte])
           await e.getData(new zip.BlobWriter(),{rawPassword,checkPasswordOnly:true,useWebWorkers:false})
