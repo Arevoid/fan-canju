@@ -109,3 +109,45 @@ export async function untar(file,progress){
  }
  return files
 }
+
+// dzip footer: K(16) + IV(16) + AES-128-CBC metadata(32); key[i]=(K[i]+i)%255,
+// metadata[4] is the extra byte appended to the user password before PBKDF2.
+const gf=(a,b)=>{let r=0;while(b){if(b&1)r^=a;a=a&128?(a<<1^283)&255:a<<1;b>>=1}return r}
+const invSbox=(()=>{const s=new Uint8Array(256);for(let i=0;i<256;i++){let x=0;if(i){x=1;while(gf(i,x)!==1)x++}let y=x;for(let j=0;j<4;j++){x=x<<1|x>>7;y^=x&255}s[(y^99)&255]=i}return s})()
+function aesDecryptBlock(block,key){
+ const w=new Uint8Array(176);w.set(key)
+ const rcon=[1,2,4,8,16,32,64,128,27,54]
+ const sub=b=>invSbox.indexOf(b) // forward sbox via inverse lookup (small, footer only)
+ for(let i=16;i<176;i+=4){
+  let t=[w[i-4],w[i-3],w[i-2],w[i-1]]
+  if(i%16===0){t=[sub(t[1])^rcon[i/16-1],sub(t[2]),sub(t[3]),sub(t[0])]}
+  for(let j=0;j<4;j++)w[i+j]=w[i-16+j]^t[j]
+ }
+ const s=Uint8Array.from(block)
+ const addRound=r=>{for(let i=0;i<16;i++)s[i]^=w[r*16+i]}
+ const shiftRowsInv=()=>{const t=Uint8Array.from(s);for(let r=0;r<4;r++)for(let c=0;c<4;c++)s[c*4+r]=t[((c-r+4)%4)*4+r]}
+ const mixColsInv=()=>{for(let c=0;c<4;c++){const a=[s[c*4],s[c*4+1],s[c*4+2],s[c*4+3]]
+  s[c*4]=gf(a[0],14)^gf(a[1],11)^gf(a[2],13)^gf(a[3],9)
+  s[c*4+1]=gf(a[0],9)^gf(a[1],14)^gf(a[2],11)^gf(a[3],13)
+  s[c*4+2]=gf(a[0],13)^gf(a[1],9)^gf(a[2],14)^gf(a[3],11)
+  s[c*4+3]=gf(a[0],11)^gf(a[1],13)^gf(a[2],9)^gf(a[3],14)}}
+ addRound(10)
+ for(let r=9;r>=1;r--){shiftRowsInv();for(let i=0;i<16;i++)s[i]=invSbox[s[i]];addRound(r);mixColsInv()}
+ shiftRowsInv();for(let i=0;i<16;i++)s[i]=invSbox[s[i]];addRound(0)
+ return s
+}
+export async function dzipPasswordByte(blob){
+ try{
+  if(blob.size<64)return null
+  const f=new Uint8Array(await blob.slice(blob.size-64).arrayBuffer())
+  const key=Uint8Array.from({length:16},(_,i)=>(f[i]+i)%255)
+  const meta=new Uint8Array(32)
+  for(let b=0;b<2;b++){
+   const dec=aesDecryptBlock(f.subarray(32+b*16,48+b*16),key)
+   const prev=b?f.subarray(32,48):f.subarray(16,32)
+   for(let i=0;i<16;i++)meta[b*16+i]=dec[i]^prev[i]
+  }
+  const byte=meta[4]
+  return byte>=1&&byte<=241?byte:null
+ }catch{return null}
+}

@@ -1,4 +1,4 @@
-import {detect,untar,restore,volumes,suffix,hint} from './core.mjs'
+import {detect,untar,restore,volumes,suffix,hint,dzipPasswordByte} from './core.mjs'
 const $=id=>document.getElementById(id)
 const modal=$('modal'),content=$('content'),list=$('list')
 function add(parent,tag,text=''){
@@ -156,8 +156,9 @@ async function batch(files,depth=1,paused=false){
      status.textContent='正在解压…'
      let children=[]
      if(type==='dzip'||type==='zip'){
-      let source=file
+      let source=file,extraByte=null
       if(type==='dzip'){
+       extraByte=await dzipPasswordByte(file)
        source=await restore(file)
        download(actions,source,name+'.zip').textContent='下载还原 ZIP'
       }
@@ -168,7 +169,7 @@ async function batch(files,depth=1,paused=false){
        }
        for(const [i,e] of entries.entries()){
         status.textContent='正在解压 '+(i+1)+' / '+entries.length
-        const blob=await unlock(password=>e.getData(new zip.BlobWriter(),{password,checkSignature:true,useWebWorkers:false,onprogress:(n,total)=>bar.value=(i+n/(total||1))/entries.length}),status)
+        const blob=await unlock(password=>e.getData(new zip.BlobWriter(),{...(password&&extraByte?{rawPassword:new Uint8Array([...new TextEncoder().encode(password),extraByte])}:{password}),checkSignature:true,useWebWorkers:false,onprogress:(n,total)=>bar.value=(i+n/(total||1))/entries.length}),status)
         children.push(new File([blob],e.filename))
        }
       }finally{await reader.close()}
