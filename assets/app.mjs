@@ -38,10 +38,13 @@ $('keys').onclick=function edit(){
  const chips=row(content)
  for(const k of keys)button(chips,k+' ×',()=>{keys=keys.filter(x=>x!==k);save();edit()})
 }
+let lastKey
 async function unlock(run,status){
  let last
- for(const key of [undefined,...keys]){
-  try{return await run(key)}catch(e){
+ const manual=document.getElementById('manualPw')?.value.trim()
+ const candidates=[undefined,...new Set([manual,lastKey,...keys].filter(Boolean))]
+ for(const key of candidates){
+  try{const r=await run(key);if(key)lastKey=key;return r}catch(e){
    if(!/password|encrypted|密码/i.test(e.message))throw e
    last=e
    status.textContent='正在尝试密码库…'
@@ -51,7 +54,7 @@ async function unlock(run,status){
   const key=prompt('密码库未命中，请输入密码。取消可保留本层文件。')
   if(!key)throw last
   try{
-   const result=await run(key)
+   const result=await run(key);lastKey=key
    if(confirm('密码正确，保存到本机密码库？')){keys.unshift(key);save()}
    return result
   }catch(e){if(!/password|encrypted|密码/i.test(e.message))throw e}
@@ -172,12 +175,15 @@ async function batch(files,depth=1,paused=false){
         const blob=await unlock(async password=>{
          const opts={checkSignature:true,useWebWorkers:false,onprogress:(n,total)=>bar.value=(i+n/(total||1))/entries.length}
          if(password&&extraByte){
-          try{return await e.getData(new zip.BlobWriter(),{rawPassword:new Uint8Array([...new TextEncoder().encode(password),extraByte]),...opts})}
+          const rawPassword=new Uint8Array([...new TextEncoder().encode(password),extraByte])
+          await e.getData(new zip.BlobWriter(),{rawPassword,checkPasswordOnly:true,useWebWorkers:false})
+          return await e.getData(new zip.BlobWriter(),{rawPassword,...opts})
+          try{return await e.getData(new zip.BlobWriter(),{rawPassword,...opts})}
           catch(err){if(!/password|encrypted/i.test(err.message))throw err}
          }
          try{return await e.getData(new zip.BlobWriter(),{password,...opts})}
          catch(err){
-          if(!password||type!=='dzip'||!/password|encrypted/i.test(err.message))throw err
+          if(!password||type!=='dzip'||extraByte||!/password|encrypted/i.test(err.message))throw err
           status.textContent='正在校准密码…'
           const base=new TextEncoder().encode(password)
           for(let byte=1;byte<=241;byte++){

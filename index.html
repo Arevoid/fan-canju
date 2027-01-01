@@ -5,7 +5,7 @@
 <h2>拖放文件到这里</h2><p>支持多个文件，分卷请一次选齐</p>
 <button class="primary" id="pick"><svg viewBox="0 0 24 24"><path d="M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6"/></svg>选择文件</button><input hidden type="file" multiple id="input"></section>
 <div class="line"><span>支持格式</span><div id="formats"><span>DZIP</span><span>ZIP</span><span>7Z</span><span>TAR</span><span>GZ</span><span>RAR</span></div></div>
-<div class="line"><label><input type="checkbox" checked id="auto"> 自动解压下一层</label><button id="clear" hidden>清空列表</button></div>
+<div class="line"><span>本次密码</span><input type="password" id="manualPw" placeholder="知道密码可先填，优先尝试" autocomplete="off"></div><div class="line"><label><input type="checkbox" checked id="auto"> 自动解压下一层</label><button id="clear" hidden>清空列表</button></div>
 <div id="list" aria-live="polite"></div>
 <footer><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/></svg>仅在本机处理，文件不会上传</footer></main>
 <dialog id="modal" aria-labelledby="title"><form method="dialog"><button aria-label="关闭">关闭 ×</button></form><h2 id="title"></h2><div id="content"></div></dialog>
