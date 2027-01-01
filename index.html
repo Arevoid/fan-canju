@@ -1,0 +1,12 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191a1a"><meta name="theme-color" content="#ffffff"><title>饭の餐具 · 本地解压</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./assets/style.css"></head>
+<body><header><strong><img src="./icon.svg" alt="">饭の餐具</strong><button id="keys"><svg viewBox="0 0 24 24"><path d="M14 14a6 6 0 1 0-4-4L2 18v4h5v-3h4v-2z M17 7h.1"/></svg>密码库</button></header>
+<main><h1>层层解压，<em>开饭啦！</em></h1><p>自动识别格式、尝试密码，解压后直接预览</p>
+<section id="drop"><svg class="art" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13V5h7l2 2h9v6M3 13h5l2 3h4l2-3h5v7H3z"/></svg>
+<h2>拖放文件到这里</h2><p>支持多个文件，分卷请一次选齐</p>
+<button class="primary" id="pick"><svg viewBox="0 0 24 24"><path d="M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6"/></svg>选择文件</button><input hidden type="file" multiple id="input"></section>
+<div class="line"><span>支持格式</span><div id="formats"><span>DZIP</span><span>ZIP</span><span>7Z</span><span>TAR</span><span>GZ</span><span>RAR</span></div></div>
+<div class="line"><label><input type="checkbox" checked id="auto"> 自动解压下一层</label><button id="clear" hidden>清空列表</button></div>
+<div id="list" aria-live="polite"></div>
+<footer><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/></svg>仅在本机处理，文件不会上传</footer></main>
+<dialog id="modal" aria-labelledby="title"><form method="dialog"><button aria-label="关闭">关闭 ×</button></form><h2 id="title"></h2><div id="content"></div></dialog>
+<script type="module" src="./assets/app.mjs"></script></body></html>
