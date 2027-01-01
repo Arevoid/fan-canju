@@ -70,7 +70,7 @@ async function openZip(file){
   script.src='https://cdn.jsdelivr.net/npm/@zip.js/zip.js@2.7.57/dist/zip-full.min.js'
  })
  await loading
- const reader=new zip.ZipReader(new zip.BlobReader(file),{useWebWorkers:false})
+ const reader=new zip.ZipReader(new zip.BlobReader(file))
  return {reader,entries:(await reader.getEntries()).filter(e=>!e.directory)}
 }
 function wasm(file,type,password,bar){
@@ -173,7 +173,7 @@ async function batch(files,depth=1,paused=false){
        for(const [i,e] of entries.entries()){
         status.textContent='正在解压 '+(i+1)+' / '+entries.length
         const blob=await unlock(async password=>{
-         const opts={checkSignature:true,useWebWorkers:false,onprogress:(n,total)=>bar.value=(i+n/(total||1))/entries.length}
+         const opts={checkSignature:true,onprogress:(n,total)=>bar.value=(i+n/(total||1))/entries.length}
          if(password&&extraByte){
           const rawPassword=new Uint8Array([...new TextEncoder().encode(password),extraByte])
           await e.getData(new zip.BlobWriter(),{rawPassword,checkPasswordOnly:true,useWebWorkers:false})
