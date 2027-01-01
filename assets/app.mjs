@@ -175,7 +175,22 @@ async function batch(files,depth=1,paused=false){
           try{return await e.getData(new zip.BlobWriter(),{rawPassword:new Uint8Array([...new TextEncoder().encode(password),extraByte]),...opts})}
           catch(err){if(!/password|encrypted/i.test(err.message))throw err}
          }
-         return e.getData(new zip.BlobWriter(),{password,...opts})
+         try{return await e.getData(new zip.BlobWriter(),{password,...opts})}
+         catch(err){
+          if(!password||type!=='dzip'||!/password|encrypted/i.test(err.message))throw err
+          status.textContent='正在校准密码…'
+          const base=new TextEncoder().encode(password)
+          for(let byte=1;byte<=241;byte++){
+           if(byte===extraByte)continue
+           const rawPassword=new Uint8Array([...base,byte])
+           try{
+            await e.getData(new zip.BlobWriter(),{rawPassword,checkPasswordOnly:true,useWebWorkers:false})
+            extraByte=byte
+            return await e.getData(new zip.BlobWriter(),{rawPassword,...opts})
+           }catch{}
+          }
+          throw err
+         }
         },status)
         children.push(new File([blob],e.filename))
        }
