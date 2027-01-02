@@ -61,6 +61,40 @@ async function unlock(run,status){
   }catch(e){if(!/password|encrypted|密码/i.test(e.message))throw e}
  }
 }
+
+let aesWasm
+async function fastDecrypt(source,e,password,extraByte,bar,i,total){
+ const aes=e.extraFieldAES
+ if(!password||!aes||e.offset==null||![0,8].includes(aes.compressionMethod))return null
+ const strength=aes.strength,saltLen=[0,8,12,16][strength],keyLen=[0,16,24,32][strength]
+ if(!saltLen)return null
+ const head=new DataView(await source.slice(e.offset,e.offset+30).arrayBuffer())
+ const start=e.offset+30+head.getUint16(26,true)+head.getUint16(28,true)
+ const salt=new Uint8Array(await source.slice(start,start+saltLen).arrayBuffer())
+ const verify=new Uint8Array(await source.slice(start+saltLen,start+saltLen+2).arrayBuffer())
+ const raw=extraByte?new Uint8Array([...new TextEncoder().encode(password),extraByte]):new TextEncoder().encode(password)
+ const km=await crypto.subtle.importKey('raw',raw,'PBKDF2',false,['deriveBits'])
+ const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-1',salt,iterations:1000},km,(keyLen*2+2)*8))
+ if(bits[keyLen*2]!==verify[0]||bits[keyLen*2+1]!==verify[1])throw Error('Invalid password')
+ if(!aesWasm)aesWasm=await WebAssembly.instantiate(Uint8Array.from(atob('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JiACQR1qLQAAIBlzISUgAkEcai0AACAkcyEkIAJBG2otAAAgLHMhIyACQRpqLQAAIB5zISIgAkEZai0AACApcyEhIAJBGGotAAAgIHMhICACQRdqLQAAIC1zIR8gAkEWai0AACAacyEeIAJBFWotAAAgKnMhHSACQRRqLQAAIBxzIRwgAkETai0AACAucyEbIAJBEmotAAAgL3MhGiACQRFqLQAAICtzIRkgAkEQaiICLQAAIBhzIRggBSAoRw0ACyADICI6AAogAyAhOgAJIAMgIDoACCADICc6AA8gAyAmOgAOIAMgJToADSADICQ6AAwgAyAjOgALIAMgHzoAByADIB46AAYgAyAdOgAFIAMgHDoABCADIBs6AAMgAyAaOgACIAMgGToAASADIBg6AAALAkAgASAETA0AIBZBASAWQQFKGyICQRAgAkEQSBshK0EAIQICQCAWQQRIDQAgK0EccSEgICtBA3EhHEEAIQIDQCAAIAJqIikgKS0AACADIAJqIiQtAABzOgAAIClBAWoiKiAqLQAAICRBAWotAABzOgAAIClBAmoiKiAqLQAAICRBAmotAABzOgAAIClBA2oiKSApLQAAICRBA2otAABzOgAAICAgAkEEaiICRw0ACyAcRQ0BCyArQQNxISkDQCAAIAJqIiQgJC0AACADIAJqLQAAczoAACACQQFqIQIgKUF/aiIpDQALC0EAIQICQANAIANBEGogAmoiKSApLQAAQQFqIik6AAAgKUH/AXEgKUYNASACQQ9JISkgAkEBaiECICkNAAsLIABBEGohACAWQXBqIRYgBEEQaiIEIAFIDQALCwsLiQIBAEGAwAALgAJjfHd78mtvxTABZyv+16t2yoLJffpZR/Ct1KKvnKRywLf9kyY2P/fMNKXl8XHYMRUExyPDGJYFmgcSgOLrJ7J1CYMsGhtuWqBSO9azKeMvhFPRAO0g/LFbasu+OUpMWM/Q76r7Q00zhUX5An9QPJ+oUaNAj5KdOPW8ttohEP/z0s0ME+xfl0QXxKd+PWRdGXNggU/cIiqQiEbuuBTeXgvb4DI6CkkGJFzC06xikZXkeefIN22N1U6pbFb06mV6rgi6eCUuHKa0xujddB9LvYuKcD61ZkgD9g5hNVe5hsEdnuH4mBFp2Y6Umx6H6c5VKN+MoYkNv+ZCaEGZLQ+wVLsWAEIEbmFtZQAJCGFlcy53YXNtARACAAZzZXRrZXkBBWNyeXB0BxIBAA9fX3N0YWNrX3BvaW50ZXIJCgEABy5yb2RhdGEAZwlwcm9kdWNlcnMBDHByb2Nlc3NlZC1ieQEMVWJ1bnR1IGNsYW5nQDIzLjEuOCAoKysyMDI2MTIwMTA3NDAyNSswN2QxZWVkNzgzZjMtMX5leHAxfjIwMjYxMjAxMTk0MDM2LjEwNCkAlAEPdGFyZ2V0X2ZlYXR1cmVzCCsLYnVsay1tZW1vcnkrD2J1bGstbWVtb3J5LW9wdCsWY2FsbC1pbmRpcmVjdC1vdmVybG9uZysKbXVsdGl2YWx1ZSsPbXV0YWJsZS1nbG9iYWxzKxNub250cmFwcGluZy1mcHRvaW50Kw9yZWZlcmVuY2UtdHlwZXMrCHNpZ24tZXh0'),c=>c.charCodeAt(0))).then(r=>r.instance.exports)
+ const {memory,setkey,crypt}=aesWasm
+ const ctLen=e.compressedSize-saltLen-2-10,chunk=8*1024*1024,base=65536
+ const need=base+chunk,have=memory.buffer.byteLength
+ if(have<need)memory.grow(Math.ceil((need-have)/65536))
+ let mem=new Uint8Array(memory.buffer);mem.set(bits.slice(0,keyLen),0);setkey(0,keyLen)
+ const parts=[]
+ for(let off=0;off<ctLen;off+=chunk){
+  const n=Math.min(chunk,ctLen-off)
+  mem=new Uint8Array(memory.buffer)
+  mem.set(new Uint8Array(await source.slice(start+saltLen+2+off,start+saltLen+2+off+n).arrayBuffer()),base)
+  crypt(base,n,off/16)
+  parts.push(new Uint8Array(memory.buffer,base,n).slice())
+  bar.value=(i+(off+n)/ctLen)/total
+ }
+ let blob=new Blob(parts)
+ if(aes.compressionMethod===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()
+ return blob
+}
 let loading
 async function openZip(file){
  if(!loading)loading=new Promise((resolve,reject)=>{
@@ -174,6 +208,10 @@ async function batch(files,depth=1,paused=false){
        for(const [i,e] of entries.entries()){
         status.textContent='正在解压 '+(i+1)+' / '+entries.length
         const blob=await unlock(async password=>{
+         if(e.encrypted){
+          try{const fast=await fastDecrypt(source,e,password,extraByte,bar,i,entries.length);if(fast)return fast}
+          catch(err){if(/password/i.test(err.message))throw err}
+         }
          if(!e.encrypted&&e.compressionMethod===0&&e.offset!=null){
           const head=new DataView(await source.slice(e.offset,e.offset+30).arrayBuffer())
           const start=e.offset+30+head.getUint16(26,true)+head.getUint16(28,true)
