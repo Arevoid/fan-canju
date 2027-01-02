@@ -1,4 +1,4 @@
-const prefix='fan-'+self.registration.scope+'-',version=prefix+'15'
+const prefix='fan-'+self.registration.scope+'-',version=prefix+'16'
 const local=['./','./index.html','./assets/style.css','./assets/app.mjs','./assets/core.mjs','./assets/unpack.mjs','./assets/zip-full.min.js','./manifest.webmanifest','./icon.svg']
 const deps=['7z-wasm@1.2.0/7zz.es6.js','7z-wasm@1.2.0/7zz.wasm'].map(x=>'https://cdn.jsdelivr.net/npm/'+x)
 self.oninstall=e=>{self.skipWaiting();e.waitUntil((async()=>{

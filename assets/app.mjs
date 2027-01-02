@@ -65,7 +65,7 @@ async function unlock(run,status){
 let aesWasm
 async function fastDecrypt(source,e,password,extraByte,bar,i,total){
  const aes=e.extraFieldAES
- if(!password||!aes||e.offset==null||![0,8].includes(aes.compressionMethod))return null
+ if(!password||!aes||e.offset==null||![0,8].includes(aes.compressionMethod))throw Error('不支持极速 '+(aes?JSON.stringify([aes.strength,aes.compressionMethod,e.offset]):'no-aes'))
  const strength=aes.strength,saltLen=[0,8,12,16][strength],keyLen=[0,16,24,32][strength]
  if(!saltLen)return null
  const head=new DataView(await source.slice(e.offset,e.offset+30).arrayBuffer())
@@ -210,7 +210,7 @@ async function batch(files,depth=1,paused=false){
         const blob=await unlock(async password=>{
          if(e.encrypted){
           try{const fast=await fastDecrypt(source,e,password,extraByte,bar,i,entries.length);if(fast)return fast;status.textContent='正在解压（兼容模式）'}
-          catch(err){if(/password/i.test(err.message))throw err}
+          catch(err){if(/password/i.test(err.message))throw err;status.textContent='极速失败：'+err.message}
          }
          if(!e.encrypted&&e.compressionMethod===0&&e.offset!=null){
           const head=new DataView(await source.slice(e.offset,e.offset+30).arrayBuffer())
