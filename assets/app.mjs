@@ -285,7 +285,11 @@ window.ondragover=e=>{e.preventDefault();$('drop').classList.add('over')}
 window.ondragleave=()=>$('drop').classList.remove('over')
 window.ondrop=e=>{e.preventDefault();window.ondragleave();askPassword([...e.dataTransfer.files])}
 modal.onclose=()=>content.replaceChildren()
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js')
+if('serviceWorker'in navigator){
+ navigator.serviceWorker.register('./sw.js')
+ let reloaded=false
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloaded){reloaded=true;location.reload()}})
+}
 function photos(index){
  show('图集')
  const bar=row(content),box=add(content,'div'),img=add(box,'img')
