@@ -82,7 +82,7 @@ async function fastDecrypt(source,e,password,extraByte,bar,i,total){
  const need=base+chunk,have=memory.buffer.byteLength
  if(have<need)memory.grow(Math.ceil((need-have)/65536))
  let mem=new Uint8Array(memory.buffer);mem.set(bits.slice(0,keyLen),0);setkey(0,keyLen)
- const parts=[]
+ status.textContent='极速解密中…';const parts=[]
  for(let off=0;off<ctLen;off+=chunk){
   const n=Math.min(chunk,ctLen-off)
   mem=new Uint8Array(memory.buffer)
@@ -209,7 +209,7 @@ async function batch(files,depth=1,paused=false){
         status.textContent='正在解压 '+(i+1)+' / '+entries.length
         const blob=await unlock(async password=>{
          if(e.encrypted){
-          try{const fast=await fastDecrypt(source,e,password,extraByte,bar,i,entries.length);if(fast)return fast}
+          try{const fast=await fastDecrypt(source,e,password,extraByte,bar,i,entries.length);if(fast)return fast;status.textContent='正在解压（兼容模式）'}
           catch(err){if(/password/i.test(err.message))throw err}
          }
          if(!e.encrypted&&e.compressionMethod===0&&e.offset!=null){
