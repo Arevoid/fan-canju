@@ -77,7 +77,15 @@ export async function restore(blob){
  starts.sort((a,b)=>a-b)
  for(const [i,a] of starts.entries()){
   const h=await change(a,0x0403,26)
-  if(h.u(6)&8)await change((starts[i+1]??central)-(h.v(18)===0xffffffff&&h.v(22)===0xffffffff?24:16),0x0807,4)
+  if(h.u(6)&8){
+   const stop=starts[i+1]??central
+   let done=false
+   for(const back of [24,16]){
+    const d=await read(stop-back,4)
+    if(d.u(0)===0x4155&&d.u(2)===0x0807){patches.push(stop-back);done=true;break}
+   }
+   check(done)
+  }
  }
  const pieces=[]
  p=0
