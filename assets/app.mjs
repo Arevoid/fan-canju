@@ -38,11 +38,12 @@ $('keys').onclick=function edit(){
  const chips=row(content)
  for(const k of keys)button(chips,k+' ×',()=>{keys=keys.filter(x=>x!==k);save();edit()})
 }
-let lastKey
+let lastKey,pwMode='auto'
 async function unlock(run,status){
  let last
  const manual=document.getElementById('manualPw')?.value.trim()
- const candidates=[...new Set([manual,lastKey,...keys].filter(Boolean)),undefined]
+ const pool=pwMode==='direct'?[manual,lastKey]:pwMode==='vault'?[lastKey,...keys]:[manual,lastKey,...keys]
+ const candidates=[...new Set(pool.filter(Boolean)),undefined]
  for(const key of candidates){
   try{const r=await run(key);if(key)lastKey=key;return r}catch(e){
    if(!/password|encrypted|密码/i.test(e.message))throw e
@@ -67,7 +68,7 @@ async function openZip(file){
   script.crossOrigin='anonymous'
   script.onload=resolve
   script.onerror=()=>{loading=null;reject(Error('ZIP 库加载失败，请联网重试'))}
-  script.src='https://cdn.jsdelivr.net/npm/@zip.js/zip.js@2.7.57/dist/zip-full.min.js'
+  script.src=new URL('./zip-full.min.js',import.meta.url)
  })
  await loading
  const reader=new zip.ZipReader(new zip.BlobReader(file))
@@ -228,10 +229,23 @@ async function batch(files,depth=1,paused=false){
  }
 }
 $('pick').onclick=()=>$('input').click()
-$('input').onchange=e=>{const files=[...e.target.files];e.target.value='';schedule(()=>batch(files))}
+function askPassword(files){
+ if(!files.length)return
+ show('输入密码')
+ add(content,'p','知道密码就直接填，解压最快；不知道就查密码库。')
+ const bar=row(content),field=add(bar,'input')
+ field.type='password';field.placeholder='密码';field.autocomplete='off'
+ const go=mode=>{pwMode=mode;$('manualPw').value=mode==='direct'?field.value.trim():'';modal.close();schedule(()=>batch(files))}
+ button(bar,'直接解压',()=>go(field.value.trim()?'direct':'vault'))
+ button(bar,'不知道，查密码库',()=>go('vault'))
+ add(content,'small','没有查找密码功能，密码库只是内置了一些常见密码，你也可以在密码库里手动添加。查密码库要逐个尝试，会比直接输入密码慢一些。')
+ field.onkeydown=e=>{if(e.key==='Enter')go(field.value.trim()?'direct':'vault')}
+ setTimeout(()=>field.focus(),50)
+}
+$('input').onchange=e=>{const files=[...e.target.files];e.target.value='';askPassword(files)}
 window.ondragover=e=>{e.preventDefault();$('drop').classList.add('over')}
 window.ondragleave=()=>$('drop').classList.remove('over')
-window.ondrop=e=>{e.preventDefault();window.ondragleave();const files=[...e.dataTransfer.files];schedule(()=>batch(files))}
+window.ondrop=e=>{e.preventDefault();window.ondragleave();askPassword([...e.dataTransfer.files])}
 modal.onclose=()=>content.replaceChildren()
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js')
 function photos(index){

@@ -1,6 +1,6 @@
-const prefix='fan-'+self.registration.scope+'-',version=prefix+'11'
-const local=['./','./index.html','./assets/style.css','./assets/app.mjs','./assets/core.mjs','./assets/unpack.mjs','./manifest.webmanifest','./icon.svg']
-const deps=['@zip.js/zip.js@2.7.57/dist/zip-full.min.js','7z-wasm@1.2.0/7zz.es6.js','7z-wasm@1.2.0/7zz.wasm'].map(x=>'https://cdn.jsdelivr.net/npm/'+x)
+const prefix='fan-'+self.registration.scope+'-',version=prefix+'12'
+const local=['./','./index.html','./assets/style.css','./assets/app.mjs','./assets/core.mjs','./assets/unpack.mjs','./assets/zip-full.min.js','./manifest.webmanifest','./icon.svg']
+const deps=['7z-wasm@1.2.0/7zz.es6.js','7z-wasm@1.2.0/7zz.wasm'].map(x=>'https://cdn.jsdelivr.net/npm/'+x)
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(version)
  await cache.addAll(local)
